@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>知識大挑戰</title>
+  <!-- 全螢幕 App 狀態列與主畫面設定 -->
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="知識大挑戰" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #334155;
+      --primary: #6366f1;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --ok: #10b981;
+      --err: #ef4444;
+      --link: #38bdf8;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      overscroll-behavior-y: none; /* 防止手機網頁橡皮筋回彈 */
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+    body {
+      min-height: 100dvh;
+      padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px) 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .app { width: 100%; max-width: 560px; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 18px; user-select: none;
+    }
+    .brand { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.5px; }
+    .card {
+      background: var(--card); border-radius: 20px; padding: 20px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35); margin-bottom: 16px;
+    }
+    h2 { margin: 0 0 12px; font-size: 1.18rem; line-height: 1.5; }
+    p { margin: 0 0 12px; color: var(--muted); line-height: 1.6; }
+    .btn {
+      width: 100%; padding: 15px 16px; border: none; border-radius: 14px;
+      font-size: 1rem; font-weight: 700; cursor: pointer; user-select: none;
+      background: var(--primary); color: #fff; transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-sec { background: var(--card-light); color: var(--text); }
+    .btn-sm { width: auto; padding: 8px 12px; font-size: 0.85rem; border-radius: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .chip {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--card-light);
+      background: transparent; color: var(--muted); font-size: 0.88rem; cursor: pointer;
+      user-select: none;
+    }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+    .meta { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+    .progress-bar { height: 6px; background: var(--card-light); border-radius: 999px; overflow: hidden; margin-bottom: 16px; }
+    .progress-fill { height: 100%; background: var(--primary); transition: width 0.25s; }
+    .badge {
+      font-size: 0.75rem; padding: 4px 10px; border-radius: 999px;
+      background: rgba(99,102,241,0.2); color: #a5b4fc; font-weight: 600;
+    }
+    .option {
+      width: 100%; text-align: left; padding: 15px 16px; margin-bottom: 10px;
+      border-radius: 14px; border: 2px solid var(--card-light);
+      background: rgba(15,23,42,0.45); color: var(--text); font-size: 0.98rem;
+      cursor: pointer; transition: 0.15s; user-select: none;
+    }
+    .option:active { transform: scale(0.99); }
+    .option.correct { border-color: var(--ok); background: rgba(16,185,129,0.18); }
+    .option.wrong { border-color: var(--err); background: rgba(239,68,68,0.18); }
+    .explain {
+      margin-top: 12px; padding: 14px; border-radius: 14px;
+      background: rgba(15,23,42,0.65); font-size: 0.92rem; line-height: 1.6;
+    }
+    .source-box {
+      margin-top: 10px; padding-top: 10px;
+      border-top: 1px dashed rgba(148,163,184,0.25);
+      font-size: 0.84rem; color: var(--muted);
+    }
+    .source-link {
+      color: var(--link); text-decoration: none; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .source-link:hover { text-decoration: underline; }
+    .review-item { border-top: 1px solid var(--card-light); padding: 14px 0; font-size: 0.9rem; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">⚡ 知識大挑戰</div>
+      <button class="btn btn-sec btn-sm" onclick="loadQuestions(true)">🔄 同步題庫</button>
+    </div>
+
+    <!-- 載入中 / 錯誤頁 -->
+    <div id="view-loading" class="card">
+      <h2 id="loadTitle">正在載入最新題庫...</h2>
+      <p id="loadMsg">連線至 GitHub 同步中</p>
+      <button id="retryBtn" class="btn hidden" onclick="loadQuestions(true)">重試連線</button>
+    </div>
+
+    <!-- 首頁 -->
+    <div id="view-home" class="card hidden">
+      <h2>選擇題庫分類</h2>
+      <div id="categoryChips" class="chips"></div>
+      <h2>選擇挑戰模式</h2>
+      <div class="grid-2">
+        <button class="btn" onclick="startQuiz('classic')">經典模式</button>
+        <button class="btn btn-sec" onclick="startQuiz('timed')">限時 15 秒</button>
+      </div>
+      <p id="statsText" style="font-size:0.85rem; margin-top:8px;"></p>
+    </div>
+
+    <!-- 作答頁 -->
+    <div id="view-quiz" class="card hidden">
+      <div class="meta">
+        <span id="qCounter">1 / 10</span>
+        <span id="qScore">分數：0</span>
+        <span id="qTimer"></span>
+      </div>
+      <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+      <div id="qCategory" class="badge" style="margin-bottom:10px; display:inline-block;"></div>
+      <h2 id="qText"></h2>
+      <div id="optionsBox"></div>
+      <div id="explainBox" class="explain hidden"></div>
+      <button id="nextBtn" class="btn hidden" style="margin-top:14px;" onclick="nextQuestion()">下一題</button>
+    </div>
+
+    <!-- 結算頁 -->
+    <div id="view-result" class="card hidden">
+      <h2 id="resultTitle">挑戰完成！</h2>
+      <p id="resultSummary"></p>
+      <div class="grid-2">
+        <button class="btn" onclick="showHome()">回首頁</button>
+        <button class="btn btn-sec" onclick="toggleWrongOnly()">只看錯題</button>
+      </div>
+      <div id="reviewList"></div>
+    </div>
+  </div>
+
+  <script>
+    let bank = [];
+    let selectedCat = '全部';
+    let currentList = [], idx = 0, score = 0, streak = 0, mode = 'classic', timerId = null, timeLeft = 15, answered = false;
+    let historyLog = [], wrongOnly = false;
+
+    function showView(id) {
+      ['view-loading', 'view-home', 'view-quiz', 'view-result'].forEach(v => {
+        document.getElementById(v).classList.toggle('hidden', v !== id);
+      });
+    }
+
+    // 產生參考來源 HTML（若題目沒填來源則不顯示）
+    function renderSourceHTML(item) {
+      if (!item.sourceName && !item.sourceUrl) return '';
+      const label = item.sourceName || '查看參考資料';
+      if (item.sourceUrl) {
+        return `<div class="source-box">📚 參考資料：<a class="source-link" href="${item.sourceUrl}" target="_blank" rel="noopener noreferrer">${label} ↗</a></div>`;
+      }
+      return `<div class="source-box">📚 參考資料：${label}</div>`;
+    }
+
+    async function loadQuestions(isManual = false) {
+      clearInterval(timerId);
+      showView('view-loading');
+      document.getElementById('loadTitle').textContent = '正在載入最新題庫...';
+      document.getElementById('loadMsg').textContent = '連線至 GitHub 同步中';
+      document.getElementById('retryBtn').classList.add('hidden');
+
+      try {
+        const res = await fetch(`./questions.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!Array.isArray(data) || data.length === 0) throw new Error('題庫內容為空或格式錯誤');
+        bank = data;
+        showHome();
+        if (isManual) {
+          document.getElementById('statsText').textContent = `已同步最新題庫，共 ${bank.length} 題（${new Date().toLocaleTimeString()}）`;
+        }
+      } catch (err) {
+        document.getElementById('loadTitle').textContent = '無法載入題庫';
+        document.getElementById('loadMsg').textContent = `請檢查網路連線，或確認 questions.json 格式是否正確。（${err.message}）`;
+        document.getElementById('retryBtn').classList.remove('hidden');
+      }
+    }
+
+    function showHome() {
+      clearInterval(timerId);
+      const cats = ['全部', ...new Set(bank.map(x => x.cat))];
+      if (!cats.includes(selectedCat)) selectedCat = '全部';
+      document.getElementById('categoryChips').innerHTML = cats.map(c =>
+        `<button class="chip ${c === selectedCat ? 'active' : ''}" onclick="pickCat('${c}')">${c}</button>`
+      ).join('');
+      document.getElementById('statsText').textContent = `目前線上題庫共有 ${bank.length} 題`;
+      showView('view-home');
+    }
+
+    function pickCat(c) { selectedCat = c; showHome(); }
+
+    function startQuiz(m) {
+      mode = m;
+      const pool = selectedCat === '全部' ? [...bank] : bank.filter(x => x.cat === selectedCat);
+      currentList = pool.sort(() => Math.random() - 0.5).slice(0, 10);
+      idx = 0; score = 0; streak = 0; historyLog = []; wrongOnly = false;
+      showView('view-quiz');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      clearInterval(timerId);
+      answered = false;
+      const item = currentList[idx];
+      document.getElementById('qCounter').textContent = `${idx + 1} / ${currentList.length}`;
+      document.getElementById('qScore').textContent = `分數：${score}`;
+      document.getElementById('progressFill').style.width = `${((idx + 1) / currentList.length) * 100}%`;
+      document.getElementById('qCategory').textContent = item.cat;
+      document.getElementById('qText').textContent = item.q;
+      document.getElementById('explainBox').classList.add('hidden');
+      document.getElementById('nextBtn').classList.add('hidden');
+
+      document.getElementById('optionsBox').innerHTML = item.o.map((opt, i) =>
+        `<button class="option" onclick="choose(${i})">${String.fromCharCode(65 + i)}. ${opt}</button>`
+      ).join('');
+
+      const tEl = document.getElementById('qTimer');
+      if (mode === 'timed') {
+        timeLeft = 15;
+        tEl.textContent = `⏱ ${timeLeft}s`;
+        timerId = setInterval(() => {
+          timeLeft--;
+          tEl.textContent = `⏱ ${timeLeft}s`;
+          if (timeLeft <= 0) { clearInterval(timerId); choose(-1); }
+        }, 1000);
+      } else {
+        tEl.textContent = '經典模式';
+      }
+    }
+
+    function choose(choice) {
+      if (answered) return;
+      answered = true;
+      clearInterval(timerId);
+      const item = currentList[idx];
+      document.querySelectorAll('.option').forEach((b, i) => {
+        if (i === item.a) b.classList.add('correct');
+        else if (i === choice) b.classList.add('wrong');
+      });
+      const ok = choice === item.a;
+      if (ok) { streak++; score += 10 + (streak - 1) * 2; } else { streak = 0; }
+      historyLog.push({ item, choice, ok });
+      document.getElementById('qScore').textContent = `分數：${score}`;
+      const exp = document.getElementById('explainBox');
+      exp.innerHTML = `<strong>${ok ? '✅ 答對了！' : '❌ 答錯了'}</strong><br>${item.exp || '無解析'}${renderSourceHTML(item)}`;
+      exp.classList.remove('hidden');
+      const nextBtn = document.getElementById('nextBtn');
+      nextBtn.textContent = idx + 1 === currentList.length ? '查看結果' : '下一題';
+      nextBtn.classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+      idx++;
+      if (idx < currentList.length) renderQuestion();
+      else renderResult();
+    }
+
+    function renderResult() {
+      const correctCount = historyLog.filter(x => x.ok).length;
+      document.getElementById('resultTitle').textContent = `總分：${score} 分`;
+      document.getElementById('resultSummary').textContent = `答對 ${correctCount} / ${historyLog.length} 題（正確率 ${Math.round(correctCount / historyLog.length * 100)}%）`;
+      renderReview();
+      showView('view-result');
+    }
+
+    function toggleWrongOnly() { wrongOnly = !wrongOnly; renderReview(); }
+
+    function renderReview() {
+      const list = wrongOnly ? historyLog.filter(x => !x.ok) : historyLog;
+      document.getElementById('reviewList').innerHTML = list.length ? list.map((r, i) =>
+        `<div class="review-item">
+          <div><strong>${i + 1}. ${r.item.q}</strong></div>
+          <div style="color:${r.ok ? 'var(--ok)' : 'var(--err)'}; margin:4px 0;">
+            你的答案：${r.choice >= 0 ? r.item.o[r.choice] : '超時未答'} ｜ 正解：${r.item.o[r.item.a]}
+          </div>
+          <div style="color:var(--muted);">${r.item.exp || ''}</div>
+          ${renderSourceHTML(r.item)}
+        </div>`
+      ).join('') : '<p style="margin-top:12px;">太棒了，沒有錯題！</p>';
+    }
+
+    loadQuestions();
+  </script>
+</body>
+</html>
