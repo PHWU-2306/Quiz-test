@@ -7,7 +7,6 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>知識大挑戰</title>
-  <!-- 全螢幕 App 狀態列與主畫面設定 -->
   <meta name="theme-color" content="#0f172a" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -38,7 +37,7 @@
       padding: 0;
       background: var(--bg);
       color: var(--text);
-      overscroll-behavior-y: none; /* 防止手機網頁橡皮筋回彈 */
+      overscroll-behavior-y: none;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
     }
     body {
@@ -57,7 +56,7 @@
       background: var(--card); border-radius: 20px; padding: 20px;
       box-shadow: 0 12px 32px rgba(0,0,0,0.35); margin-bottom: 16px;
     }
-    h2 { margin: 0 0 12px; font-size: 1.18rem; line-height: 1.5; }
+    h2 { margin: 0 0 12px; font-size: 1.15rem; line-height: 1.5; }
     p { margin: 0 0 12px; color: var(--muted); line-height: 1.6; }
     .btn {
       width: 100%; padding: 15px 16px; border: none; border-radius: 14px;
@@ -68,11 +67,11 @@
     .btn-sec { background: var(--card-light); color: var(--text); }
     .btn-sm { width: auto; padding: 8px 12px; font-size: 0.85rem; border-radius: 10px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
     .chip {
-      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--card-light);
-      background: transparent; color: var(--muted); font-size: 0.88rem; cursor: pointer;
-      user-select: none;
+      padding: 8px 13px; border-radius: 999px; border: 1px solid var(--card-light);
+      background: transparent; color: var(--muted); font-size: 0.86rem; cursor: pointer;
+      user-select: none; transition: 0.15s;
     }
     .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
     .meta { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
@@ -81,6 +80,11 @@
     .badge {
       font-size: 0.75rem; padding: 4px 10px; border-radius: 999px;
       background: rgba(99,102,241,0.2); color: #a5b4fc; font-weight: 600;
+    }
+    .q-img {
+      width: 100%; max-height: 220px; object-fit: cover;
+      border-radius: 14px; margin-bottom: 14px; display: block;
+      background: rgba(15,23,42,0.5);
     }
     .option {
       width: 100%; text-align: left; padding: 15px 16px; margin-bottom: 10px;
@@ -104,7 +108,6 @@
       color: var(--link); text-decoration: none; font-weight: 600;
       display: inline-flex; align-items: center; gap: 4px;
     }
-    .source-link:hover { text-decoration: underline; }
     .review-item { border-top: 1px solid var(--card-light); padding: 14px 0; font-size: 0.9rem; }
     .hidden { display: none; }
   </style>
@@ -125,9 +128,13 @@
 
     <!-- 首頁 -->
     <div id="view-home" class="card hidden">
-      <h2>選擇題庫分類</h2>
+      <h2>1. 選擇題庫分類</h2>
       <div id="categoryChips" class="chips"></div>
-      <h2>選擇挑戰模式</h2>
+
+      <h2>2. 選擇答題數量</h2>
+      <div id="countChips" class="chips"></div>
+
+      <h2>3. 開始挑戰</h2>
       <div class="grid-2">
         <button class="btn" onclick="startQuiz('classic')">經典模式</button>
         <button class="btn btn-sec" onclick="startQuiz('timed')">限時 15 秒</button>
@@ -144,6 +151,7 @@
       </div>
       <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
       <div id="qCategory" class="badge" style="margin-bottom:10px; display:inline-block;"></div>
+      <img id="qImg" class="q-img hidden" alt="題目配圖" onerror="this.classList.add('hidden')" />
       <h2 id="qText"></h2>
       <div id="optionsBox"></div>
       <div id="explainBox" class="explain hidden"></div>
@@ -165,6 +173,7 @@
   <script>
     let bank = [];
     let selectedCat = '全部';
+    let selectedCount = 10; // 預設 10 題，0 代表全部
     let currentList = [], idx = 0, score = 0, streak = 0, mode = 'classic', timerId = null, timeLeft = 15, answered = false;
     let historyLog = [], wrongOnly = false;
 
@@ -174,7 +183,6 @@
       });
     }
 
-    // 產生參考來源 HTML（若題目沒填來源則不顯示）
     function renderSourceHTML(item) {
       if (!item.sourceName && !item.sourceUrl) return '';
       const label = item.sourceName || '查看參考資料';
@@ -208,23 +216,45 @@
       }
     }
 
+    function getCatPool(cat) {
+      return cat === '全部' ? bank : bank.filter(x => x.cat === cat);
+    }
+
     function showHome() {
       clearInterval(timerId);
       const cats = ['全部', ...new Set(bank.map(x => x.cat))];
       if (!cats.includes(selectedCat)) selectedCat = '全部';
-      document.getElementById('categoryChips').innerHTML = cats.map(c =>
-        `<button class="chip ${c === selectedCat ? 'active' : ''}" onclick="pickCat('${c}')">${c}</button>`
+
+      // 分類標籤加上題數統計
+      document.getElementById('categoryChips').innerHTML = cats.map(c => {
+        const cnt = getCatPool(c).length;
+        return `<button class="chip ${c === selectedCat ? 'active' : ''}" onclick="pickCat('${c}')">${c} (${cnt})</button>`;
+      }).join('');
+
+      // 答題數量選項
+      const poolLen = getCatPool(selectedCat).length;
+      const countOptions = [
+        { val: 5, label: '5 題' },
+        { val: 10, label: '10 題' },
+        { val: 20, label: '20 題' },
+        { val: 0, label: `全部 (${poolLen})` }
+      ];
+      document.getElementById('countChips').innerHTML = countOptions.map(opt =>
+        `<button class="chip ${selectedCount === opt.val ? 'active' : ''}" onclick="pickCount(${opt.val})">${opt.label}</button>`
       ).join('');
-      document.getElementById('statsText').textContent = `目前線上題庫共有 ${bank.length} 題`;
+
+      const actualCount = selectedCount === 0 ? poolLen : Math.min(selectedCount, poolLen);
+      document.getElementById('statsText').textContent = `已選「${selectedCat}」（共 ${poolLen} 題），本次將隨機抽出 ${actualCount} 題。`;
       showView('view-home');
     }
 
     function pickCat(c) { selectedCat = c; showHome(); }
+    function pickCount(n) { selectedCount = n; showHome(); }
 
     function startQuiz(m) {
       mode = m;
-      const pool = selectedCat === '全部' ? [...bank] : bank.filter(x => x.cat === selectedCat);
-      currentList = pool.sort(() => Math.random() - 0.5).slice(0, 10);
+      const pool = [...getCatPool(selectedCat)].sort(() => Math.random() - 0.5);
+      currentList = selectedCount === 0 ? pool : pool.slice(0, selectedCount);
       idx = 0; score = 0; streak = 0; historyLog = []; wrongOnly = false;
       showView('view-quiz');
       renderQuestion();
@@ -239,6 +269,17 @@
       document.getElementById('progressFill').style.width = `${((idx + 1) / currentList.length) * 100}%`;
       document.getElementById('qCategory').textContent = item.cat;
       document.getElementById('qText').textContent = item.q;
+
+      // 圖片處理
+      const imgEl = document.getElementById('qImg');
+      if (item.img) {
+        imgEl.src = item.img;
+        imgEl.classList.remove('hidden');
+      } else {
+        imgEl.removeAttribute('src');
+        imgEl.classList.add('hidden');
+      }
+
       document.getElementById('explainBox').classList.add('hidden');
       document.getElementById('nextBtn').classList.add('hidden');
 
