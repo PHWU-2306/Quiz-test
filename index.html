@@ -68,6 +68,19 @@
     .btn-sec { background: var(--card-light); color: var(--text); }
     .btn-danger { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
     .btn-sm { width: auto; padding: 7px 11px; font-size: 0.82rem; border-radius: 10px; }
+    .btn-hide-toggle {
+      width: 100%; margin-top: 12px; padding: 10px 12px;
+      border-radius: 10px; border: 1px solid var(--card-light);
+      background: rgba(51,65,85,0.45); color: var(--muted);
+      font-size: 0.88rem; font-weight: 600; cursor: pointer;
+      user-select: none; transition: 0.15s;
+    }
+    .btn-hide-toggle:active { transform: scale(0.98); }
+    .btn-hide-toggle.is-hidden {
+      border-color: rgba(239,68,68,0.5);
+      background: rgba(239,68,68,0.16);
+      color: #fca5a5;
+    }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
     .chip {
@@ -369,6 +382,24 @@
       }
     }
 
+    // 更新作答後「不再出現此題」按鈕外觀
+    function updateHideBtn(qText) {
+      const btn = document.getElementById('hideQBtn');
+      if (!btn) return;
+      const isHidden = disabledSet.has(qText);
+      btn.classList.toggle('is-hidden', isHidden);
+      btn.textContent = isHidden ? '🚫 已設為不再出現（點此恢復）' : '🙈 以後不再出現這題';
+    }
+
+    function toggleCurrentQuestionHide() {
+      const item = currentList[idx];
+      if (!item) return;
+      if (disabledSet.has(item.q)) disabledSet.delete(item.q);
+      else disabledSet.add(item.q);
+      saveDisabled();
+      updateHideBtn(item.q);
+    }
+
     async function choose(choice) {
       if (answered) return;
       answered = true;
@@ -389,7 +420,9 @@
         ${item.exp || '無解析'}
         <img id="expImg" class="exp-img hidden" alt="條目參考圖片" onerror="this.classList.add('hidden')" />
         ${renderSourceHTML(item)}
+        <button id="hideQBtn" class="btn-hide-toggle" onclick="toggleCurrentQuestionHide()"></button>
       `;
+      updateHideBtn(item.q);
       exp.classList.remove('hidden');
 
       const nextBtn = document.getElementById('nextBtn');
