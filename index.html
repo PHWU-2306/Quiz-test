@@ -49,9 +49,10 @@
     .app { width: 100%; max-width: 560px; }
     .topbar {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 18px; user-select: none;
+      margin-bottom: 18px; user-select: none; gap: 8px;
     }
-    .brand { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.5px; }
+    .brand { font-size: 1.2rem; font-weight: 800; letter-spacing: 0.5px; }
+    .top-actions { display: flex; gap: 6px; }
     .card {
       background: var(--card); border-radius: 20px; padding: 20px;
       box-shadow: 0 12px 32px rgba(0,0,0,0.35); margin-bottom: 16px;
@@ -65,7 +66,8 @@
     }
     .btn:active { transform: scale(0.97); }
     .btn-sec { background: var(--card-light); color: var(--text); }
-    .btn-sm { width: auto; padding: 8px 12px; font-size: 0.85rem; border-radius: 10px; }
+    .btn-danger { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+    .btn-sm { width: auto; padding: 7px 11px; font-size: 0.82rem; border-radius: 10px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
     .chip {
@@ -74,23 +76,22 @@
       user-select: none; transition: 0.15s;
     }
     .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
-    .meta { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+    .meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.85rem; color: var(--muted); margin-bottom: 12px; gap: 8px;
+    }
     .progress-bar { height: 6px; background: var(--card-light); border-radius: 999px; overflow: hidden; margin-bottom: 16px; }
     .progress-fill { height: 100%; background: var(--primary); transition: width 0.25s; }
     .badge {
       font-size: 0.75rem; padding: 4px 10px; border-radius: 999px;
       background: rgba(99,102,241,0.2); color: #a5b4fc; font-weight: 600;
     }
-    .q-img {
+    .q-img, .exp-img {
       width: 100%; max-height: 220px; object-fit: cover;
-      border-radius: 12px; margin-bottom: 12px; display: block;
-      background: rgba(15,23,42,0.5);
+      border-radius: 12px; display: block; background: rgba(15,23,42,0.5);
     }
-    .exp-img {
-      width: 100%; max-height: 220px; object-fit: cover;
-      border-radius: 12px; margin-top: 10px; display: block;
-      background: rgba(15,23,42,0.5);
-    }
+    .q-img { margin-bottom: 12px; }
+    .exp-img { margin-top: 10px; }
     .option {
       width: 100%; text-align: left; padding: 15px 16px; margin-bottom: 10px;
       border-radius: 14px; border: 2px solid var(--card-light);
@@ -114,6 +115,17 @@
       display: inline-flex; align-items: center; gap: 4px;
     }
     .review-item { border-top: 1px solid var(--card-light); padding: 14px 0; font-size: 0.9rem; }
+    .filter-row {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px 0; border-top: 1px solid var(--card-light);
+      cursor: pointer;
+    }
+    .filter-row input[type="checkbox"] {
+      width: 20px; height: 20px; margin-top: 2px; accent-color: var(--primary);
+      flex-shrink: 0; cursor: pointer;
+    }
+    .filter-text { font-size: 0.92rem; line-height: 1.5; }
+    .filter-row.disabled-item .filter-text { color: var(--muted); text-decoration: line-through; opacity: 0.65; }
     .hidden { display: none; }
   </style>
 </head>
@@ -121,14 +133,17 @@
   <div class="app">
     <div class="topbar">
       <div class="brand">⚡ 知識大挑戰</div>
-      <button class="btn btn-sec btn-sm" onclick="location.href = location.pathname + '?v=' + Date.now()">🔄 更新全部</button>
+      <div class="top-actions">
+        <button class="btn btn-sec btn-sm" onclick="showFilter()">📋 題庫篩選</button>
+        <button class="btn btn-sec btn-sm" onclick="location.href = location.pathname + '?v=' + Date.now()">🔄 更新</button>
+      </div>
     </div>
 
     <!-- 載入中 / 錯誤頁 -->
     <div id="view-loading" class="card">
       <h2 id="loadTitle">正在載入最新題庫...</h2>
       <p id="loadMsg">連線至 GitHub 同步中</p>
-      <button id="retryBtn" class="btn hidden" onclick="loadQuestions(true)">重試連線</button>
+      <button id="retryBtn" class="btn hidden" onclick="loadQuestions()">重試連線</button>
     </div>
 
     <!-- 首頁 -->
@@ -153,6 +168,7 @@
         <span id="qCounter">1 / 10</span>
         <span id="qScore">分數：0</span>
         <span id="qTimer"></span>
+        <button class="btn btn-danger btn-sm" onclick="showHome()">✕ 離開</button>
       </div>
       <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
       <div id="qCategory" class="badge" style="margin-bottom:10px; display:inline-block;"></div>
@@ -173,23 +189,45 @@
       </div>
       <div id="reviewList"></div>
     </div>
+
+    <!-- 題庫篩選頁 -->
+    <div id="view-filter" class="card hidden">
+      <div class="topbar" style="margin-bottom:12px;">
+        <h2 style="margin:0;">題庫勾選管理</h2>
+        <button class="btn btn-sec btn-sm" onclick="showHome()">完成返回</button>
+      </div>
+      <p style="font-size:0.85rem;">取消勾選的題目以後不會再出現，設定會自動儲存在手機裡。</p>
+      <div id="filterCatChips" class="chips"></div>
+      <div class="grid-2">
+        <button class="btn btn-sec btn-sm" style="width:100%;" onclick="batchToggle(true)">本類全部勾選</button>
+        <button class="btn btn-sec btn-sm" style="width:100%;" onclick="batchToggle(false)">本類全部取消</button>
+      </div>
+      <div id="filterList"></div>
+    </div>
   </div>
 
   <script>
+    const DISABLED_KEY = 'quiz_disabled_qs_v1';
+    let disabledSet = new Set(JSON.parse(localStorage.getItem(DISABLED_KEY) || '[]'));
+
     let bank = [];
     let selectedCat = '全部';
+    let filterCat = '全部';
     let selectedCount = 10;
     let currentList = [], idx = 0, score = 0, streak = 0, mode = 'classic', timerId = null, timeLeft = 15, answered = false;
     let historyLog = [], wrongOnly = false;
     const wikiImgCache = {};
 
+    function saveDisabled() {
+      localStorage.setItem(DISABLED_KEY, JSON.stringify([...disabledSet]));
+    }
+
     function showView(id) {
-      ['view-loading', 'view-home', 'view-quiz', 'view-result'].forEach(v => {
+      ['view-loading', 'view-home', 'view-quiz', 'view-result', 'view-filter'].forEach(v => {
         document.getElementById(v).classList.toggle('hidden', v !== id);
       });
     }
 
-    // 透過維基百科 REST API 自動抓取條目代表圖片
     async function fetchWikiImage(url) {
       if (!url || !url.includes('wikipedia.org/wiki/')) return null;
       if (wikiImgCache[url] !== undefined) return wikiImgCache[url];
@@ -217,7 +255,7 @@
       return `<div class="source-box">📚 參考資料：${label}</div>`;
     }
 
-    async function loadQuestions(isManual = false) {
+    async function loadQuestions() {
       clearInterval(timerId);
       showView('view-loading');
       document.getElementById('loadTitle').textContent = '正在載入最新題庫...';
@@ -238,8 +276,12 @@
       }
     }
 
-    function getCatPool(cat) {
+    function getAllPool(cat) {
       return cat === '全部' ? bank : bank.filter(x => x.cat === cat);
+    }
+
+    function getEnabledPool(cat) {
+      return getAllPool(cat).filter(x => !disabledSet.has(x.q));
     }
 
     function showHome() {
@@ -248,11 +290,13 @@
       if (!cats.includes(selectedCat)) selectedCat = '全部';
 
       document.getElementById('categoryChips').innerHTML = cats.map(c => {
-        const cnt = getCatPool(c).length;
-        return `<button class="chip ${c === selectedCat ? 'active' : ''}" onclick="pickCat('${c}')">${c} (${cnt})</button>`;
+        const enabledCnt = getEnabledPool(c).length;
+        const totalCnt = getAllPool(c).length;
+        const label = enabledCnt === totalCnt ? `${c} (${totalCnt})` : `${c} (${enabledCnt}/${totalCnt})`;
+        return `<button class="chip ${c === selectedCat ? 'active' : ''}" onclick="pickCat('${c}')">${label}</button>`;
       }).join('');
 
-      const poolLen = getCatPool(selectedCat).length;
+      const poolLen = getEnabledPool(selectedCat).length;
       const countOptions = [
         { val: 5, label: '5 題' },
         { val: 10, label: '10 題' },
@@ -264,7 +308,9 @@
       ).join('');
 
       const actualCount = selectedCount === 0 ? poolLen : Math.min(selectedCount, poolLen);
-      document.getElementById('statsText').textContent = `已選「${selectedCat}」（共 ${poolLen} 題），本次將隨機抽出 ${actualCount} 題。`;
+      document.getElementById('statsText').textContent = poolLen > 0
+        ? `已選「${selectedCat}」（啟用 ${poolLen} 題），本次將隨機抽出 ${actualCount} 題。`
+        : `「${selectedCat}」目前沒有已勾選的題目，請點右上角「題庫篩選」開啟。`;
       showView('view-home');
     }
 
@@ -272,8 +318,10 @@
     function pickCount(n) { selectedCount = n; showHome(); }
 
     function startQuiz(m) {
+      const enabled = getEnabledPool(selectedCat);
+      if (enabled.length === 0) return alert('這個分類目前沒有已勾選的題目，請先到「題庫篩選」勾選題目。');
       mode = m;
-      const pool = [...getCatPool(selectedCat)].sort(() => Math.random() - 0.5);
+      const pool = [...enabled].sort(() => Math.random() - 0.5);
       currentList = selectedCount === 0 ? pool : pool.slice(0, selectedCount);
       idx = 0; score = 0; streak = 0; historyLog = []; wrongOnly = false;
       showView('view-quiz');
@@ -290,7 +338,6 @@
       document.getElementById('qCategory').textContent = item.cat;
       document.getElementById('qText').textContent = item.q;
 
-      // 若題庫有手動指定不暴雷的 img，顯示在題目上方
       const imgEl = document.getElementById('qImg');
       if (item.img) {
         imgEl.src = item.img;
@@ -298,7 +345,6 @@
       } else {
         imgEl.removeAttribute('src');
         imgEl.classList.add('hidden');
-        // 背景預先抓取維基百科圖片，作答後可秒顯示
         fetchWikiImage(item.sourceUrl);
       }
 
@@ -319,7 +365,7 @@
           if (timeLeft <= 0) { clearInterval(timerId); choose(-1); }
         }, 1000);
       } else {
-        tEl.textContent = '經典模式';
+        tEl.textContent = '經典';
       }
     }
 
@@ -350,7 +396,6 @@
       nextBtn.textContent = idx + 1 === currentList.length ? '查看結果' : '下一題';
       nextBtn.classList.remove('hidden');
 
-      // 若題目上方沒放手動圖片，則在解析區載入維基百科官方圖片
       if (!item.img && item.sourceUrl) {
         const wikiImg = await fetchWikiImage(item.sourceUrl);
         const expImgEl = document.getElementById('expImg');
@@ -389,6 +434,57 @@
           ${renderSourceHTML(r.item)}
         </div>`
       ).join('') : '<p style="margin-top:12px;">太棒了，沒有錯題！</p>';
+    }
+
+    // --- 題庫勾選管理功能 ---
+    function showFilter() {
+      clearInterval(timerId);
+      const cats = ['全部', ...new Set(bank.map(x => x.cat))];
+      if (!cats.includes(filterCat)) filterCat = '全部';
+      renderFilterView();
+      showView('view-filter');
+    }
+
+    function pickFilterCat(c) { filterCat = c; renderFilterView(); }
+
+    function renderFilterView() {
+      const cats = ['全部', ...new Set(bank.map(x => x.cat))];
+      document.getElementById('filterCatChips').innerHTML = cats.map(c => {
+        const en = getEnabledPool(c).length;
+        const tot = getAllPool(c).length;
+        return `<button class="chip ${c === filterCat ? 'active' : ''}" onclick="pickFilterCat('${c}')">${c} (${en}/${tot})</button>`;
+      }).join('');
+
+      const list = getAllPool(filterCat);
+      document.getElementById('filterList').innerHTML = list.map((item, i) => {
+        const bankIdx = bank.indexOf(item);
+        const isEnabled = !disabledSet.has(item.q);
+        return `
+          <label class="filter-row ${isEnabled ? '' : 'disabled-item'}">
+            <input type="checkbox" ${isEnabled ? 'checked' : ''} onchange="toggleQuestion(${bankIdx}, this.checked)" />
+            <div class="filter-text">
+              <span class="badge" style="margin-right:6px;">${item.cat}</span>${i + 1}. ${item.q}
+            </div>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleQuestion(bankIdx, isChecked) {
+      const qText = bank[bankIdx].q;
+      if (isChecked) disabledSet.delete(qText);
+      else disabledSet.add(qText);
+      saveDisabled();
+      renderFilterView();
+    }
+
+    function batchToggle(enableAll) {
+      getAllPool(filterCat).forEach(item => {
+        if (enableAll) disabledSet.delete(item.q);
+        else disabledSet.add(item.q);
+      });
+      saveDisabled();
+      renderFilterView();
     }
 
     loadQuestions();
