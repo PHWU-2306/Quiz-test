@@ -83,7 +83,12 @@
     }
     .q-img {
       width: 100%; max-height: 220px; object-fit: cover;
-      border-radius: 14px; margin-bottom: 14px; display: block;
+      border-radius: 12px; margin-bottom: 12px; display: block;
+      background: rgba(15,23,42,0.5);
+    }
+    .exp-img {
+      width: 100%; max-height: 220px; object-fit: cover;
+      border-radius: 12px; margin-top: 10px; display: block;
       background: rgba(15,23,42,0.5);
     }
     .option {
@@ -173,14 +178,34 @@
   <script>
     let bank = [];
     let selectedCat = '全部';
-    let selectedCount = 10; // 預設 10 題，0 代表全部
+    let selectedCount = 10;
     let currentList = [], idx = 0, score = 0, streak = 0, mode = 'classic', timerId = null, timeLeft = 15, answered = false;
     let historyLog = [], wrongOnly = false;
+    const wikiImgCache = {};
 
     function showView(id) {
       ['view-loading', 'view-home', 'view-quiz', 'view-result'].forEach(v => {
         document.getElementById(v).classList.toggle('hidden', v !== id);
       });
+    }
+
+    // 透過維基百科 REST API 自動抓取條目代表圖片
+    async function fetchWikiImage(url) {
+      if (!url || !url.includes('wikipedia.org/wiki/')) return null;
+      if (wikiImgCache[url] !== undefined) return wikiImgCache[url];
+      try {
+        const rawTitle = url.split('/wiki/')[1].split('#')[0];
+        const title = encodeURIComponent(decodeURIComponent(rawTitle));
+        const res = await fetch(`https://zh.wikipedia.org/api/rest_v1/page/summary/${title}`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const imgUrl = (data.thumbnail && data.thumbnail.source) || (data.originalimage && data.originalimage.source) || null;
+        wikiImgCache[url] = imgUrl;
+        return imgUrl;
+      } catch {
+        wikiImgCache[url] = null;
+        return null;
+      }
     }
 
     function renderSourceHTML(item) {
@@ -206,9 +231,6 @@
         if (!Array.isArray(data) || data.length === 0) throw new Error('題庫內容為空或格式錯誤');
         bank = data;
         showHome();
-        if (isManual) {
-          document.getElementById('statsText').textContent = `已同步最新題庫，共 ${bank.length} 題（${new Date().toLocaleTimeString()}）`;
-        }
       } catch (err) {
         document.getElementById('loadTitle').textContent = '無法載入題庫';
         document.getElementById('loadMsg').textContent = `請檢查網路連線，或確認 questions.json 格式是否正確。（${err.message}）`;
@@ -225,13 +247,11 @@
       const cats = ['全部', ...new Set(bank.map(x => x.cat))];
       if (!cats.includes(selectedCat)) selectedCat = '全部';
 
-      // 分類標籤加上題數統計
       document.getElementById('categoryChips').innerHTML = cats.map(c => {
         const cnt = getCatPool(c).length;
         return `<button class="chip ${c === selectedCat ? 'active' : ''}" onclick="pickCat('${c}')">${c} (${cnt})</button>`;
       }).join('');
 
-      // 答題數量選項
       const poolLen = getCatPool(selectedCat).length;
       const countOptions = [
         { val: 5, label: '5 題' },
@@ -270,7 +290,7 @@
       document.getElementById('qCategory').textContent = item.cat;
       document.getElementById('qText').textContent = item.q;
 
-      // 圖片處理
+      // 若題庫有手動指定不暴雷的 img，顯示在題目上方
       const imgEl = document.getElementById('qImg');
       if (item.img) {
         imgEl.src = item.img;
@@ -278,6 +298,8 @@
       } else {
         imgEl.removeAttribute('src');
         imgEl.classList.add('hidden');
+        // 背景預先抓取維基百科圖片，作答後可秒顯示
+        fetchWikiImage(item.sourceUrl);
       }
 
       document.getElementById('explainBox').classList.add('hidden');
@@ -301,7 +323,7 @@
       }
     }
 
-    function choose(choice) {
+    async function choose(choice) {
       if (answered) return;
       answered = true;
       clearInterval(timerId);
@@ -314,12 +336,29 @@
       if (ok) { streak++; score += 10 + (streak - 1) * 2; } else { streak = 0; }
       historyLog.push({ item, choice, ok });
       document.getElementById('qScore').textContent = `分數：${score}`;
+
       const exp = document.getElementById('explainBox');
-      exp.innerHTML = `<strong>${ok ? '✅ 答對了！' : '❌ 答錯了'}</strong><br>${item.exp || '無解析'}${renderSourceHTML(item)}`;
+      exp.innerHTML = `
+        <strong>${ok ? '✅ 答對了！' : '❌ 答錯了'}</strong><br>
+        ${item.exp || '無解析'}
+        <img id="expImg" class="exp-img hidden" alt="條目參考圖片" onerror="this.classList.add('hidden')" />
+        ${renderSourceHTML(item)}
+      `;
       exp.classList.remove('hidden');
+
       const nextBtn = document.getElementById('nextBtn');
       nextBtn.textContent = idx + 1 === currentList.length ? '查看結果' : '下一題';
       nextBtn.classList.remove('hidden');
+
+      // 若題目上方沒放手動圖片，則在解析區載入維基百科官方圖片
+      if (!item.img && item.sourceUrl) {
+        const wikiImg = await fetchWikiImage(item.sourceUrl);
+        const expImgEl = document.getElementById('expImg');
+        if (wikiImg && expImgEl && currentList[idx] === item) {
+          expImgEl.src = wikiImg;
+          expImgEl.classList.remove('hidden');
+        }
+      }
     }
 
     function nextQuestion() {
